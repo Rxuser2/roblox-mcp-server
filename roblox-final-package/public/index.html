@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Roblox MCP Server - Admin Interface</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; padding: 20px; }
+        .container { max-width: 1200px; margin: 0 auto; background: white; border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); overflow: hidden; }
+        .header { background: linear-gradient(45deg, #FF6B6B, #4ECDC4); color: white; padding: 30px; text-align: center; }
+        .header h1 { font-size: 2.5em; margin-bottom: 10px; }
+        .header p { opacity: 0.9; font-size: 1.1em; }
+        .content { padding: 30px; }
+        .section { margin-bottom: 30px; }
+        .section h2 { color: #495057; margin-bottom: 15px; padding-bottom: 10px; border-bottom: 2px solid #e9ecef; }
+        .section h3 { color: #495057; margin-bottom: 10px; }
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; margin-bottom: 8px; font-weight: 600; color: #495057; }
+        .form-group input, .form-group textarea, .form-group select { width: 100%; padding: 12px; border: 2px solid #e9ecef; border-radius: 6px; font-size: 14px; }
+        .form-group textarea { min-height: 120px; resize: vertical; }
+        .btn { background: linear-gradient(45deg, #007bff, #0056b3); color: white; padding: 12px 24px; border: none; border-radius: 6px; cursor: pointer; font-size: 16px; margin: 5px; transition: transform 0.2s, box-shadow 0.2s; }
+        .btn:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(0,123,255,0.3); }
+        .btn:disabled { background: #6c757d; cursor: not-allowed; transform: none; box-shadow: none; }
+        .status { padding: 15px; border-radius: 6px; margin: 20px 0; }
+        .status.success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .status.error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .status.info { background: #cce7ff; color: #004085; border: 1px solid #b3d7ff; }
+        .endpoint { background: #f8f9fa; padding: 15px; border-radius: 6px; margin: 10px 0; border-left: 4px solid #007bff; }
+        .endpoint strong { color: #495057; }
+        .code { background: #f8f9fa; padding: 15px; border-radius: 6px; font-family: 'Courier New', monospace; font-size: 14px; overflow-x: auto; white-space: pre-wrap; max-height: 300px; overflow-y: auto; }
+        .tools-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; margin-top: 20px; }
+        .tool-card { background: #fff; border: 1px solid #dee2e6; border-radius: 8px; padding: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .tool-card h4 { color: #495057; margin-bottom: 10px; }
+        .tool-meta { color: #6c757d; font-size: 14px; margin-bottom: 10px; }
+        .hidden { display: none; }
+        .alert { background: #fff3cd; border: 1px solid #ffeaa7; color: #856404; padding: 15px; border-radius: 6px; margin: 10px 0; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚀 Roblox MCP Server</h1>
+            <p>Production-ready HTTP server with MCP tool functionality</p>
+        </div>
+        
+        <div class="content">
+            <div class="alert">
+                <strong>🎯 Production Deployment Ready!</strong><br>
+                This server is ready for deployment to cloud platforms. Follow the README.md for deployment instructions.
+            </div>
+            
+            <div class="section">
+                <h2>Server Status</h2>
+                <button class="btn" onclick="checkHealth()">Check Server Health</button>
+                <div id="status-output"></div>
+            </div>
+            
+            <div class="section">
+                <h2>Available Endpoints</h2>
+                
+                <h3>Core HTTP Endpoints</h3>
+                <div class="endpoint">
+                    <strong>GET</strong> <code>/health</code> - Server health and status
+                </div>
+                
+                <div class="endpoint">
+                    <strong>POST</strong> <code>/receiveScript</code> - Receive scripts from Roblox plugins
+                </div>
+                
+                <div class="endpoint">
+                    <strong>GET</strong> <code>/scripts</code> - List all stored scripts
+                </div>
+                
+                <h3>MCP Tools via HTTP</h3>
+                <div class="endpoint">
+                    <strong>POST</strong> <code>/mcp/generateRobloxScript</code> - Generate new scripts
+                </div>
+                
+                <div class="endpoint">
+                    <strong>POST</strong> <code>/mcp/pushToRobloxStudio</code> - Send scripts to Studio
+                </div>
+                
+                <div class="endpoint">
+                    <strong>GET</strong> <code>/mcp/listScripts</code> - List scripts via MCP protocol
+                </div>
+                
+                <div class="endpoint">
+                    <strong>GET</strong> <code>/mcp-tools</code> - Get MCP tools information
+                </div>
+            </div>
+            
+            <div class="section">
+                <h2>Quick Test</h2>
+                <button class="btn" onclick="testScriptUpload()">Test Script Upload</button>
+                <button class="btn" onclick="testMCPTool()">Test MCP Tool</button>
+                <button class="btn" onclick="loadScripts()">Load Scripts List</button>
+                <div id="test-output"></div>
+            </div>
+            
+            <div class="section">
+                <h2>Deployment Instructions</h2>
+                <h3>Cloud Platforms</h3>
+                <div class="endpoint">
+                    <strong>Heroku:</strong>
+                    <pre class="code">heroku create your-app-name
+git push heroku main</pre>
+                </div>
+                
+                <div class="endpoint">
+                    <strong>Vercel:</strong>
+                    <pre class="code">vercel --prod</pre>
+                </div>
+                
+                <div class="endpoint">
+                    <strong>Railway:</strong>
+                    <pre class="code">railway deploy</pre>
+                </div>
+                
+                <h3>Roblox Studio Integration</h3>
+                <div class="endpoint">
+                    <p>Update your Roblox plugin configuration:</p>
+                    <pre class="code">local SERVER_ENDPOINT = "https://your-deployed-domain.com/receiveScript"
+local API_BASE = "https://your-deployed-domain.com"
+local MCP_BASE = "https://your-deployed-domain.com/mcp"</pre>
+                </div>
+            </div>
+            
+            <div class="section">
+                <h2>Environment Setup</h2>
+                <p><strong>Local Development:</strong></p>
+                <pre class="code">npm install
+npm start
+# Server will start on http://localhost:3000</pre>
+                
+                <p><strong>Production Environment Variables:</strong></p>
+                <pre class="code">PORT=80
+NODE_ENV=production</pre>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        const API_BASE = '';
+        
+        // Health check
+        async function checkHealth() {
+            const output = document.getElementById('status-output');
+            output.innerHTML = '<div class="status info">Checking health...</div>';
+            
+            try {
+                const response = await fetch('/health');
+                const data = await response.json();
+                
+                output.innerHTML = `
+                    <div class="status success">
+                        <h3>Server is Healthy! ✅</h3>
+                        <p><strong>Status:</strong> ${data.status}</p>
+                        <p><strong>Version:</strong> ${data.version}</p>
+                        <p><strong>Timestamp:</strong> ${data.timestamp}</p>
+                        <p><strong>Protocols:</strong> ${data.protocols.join(', ')}</p>
+                        <p><strong>Available Endpoints:</strong> ${data.endpoints.length}</p>
+                    </div>
+                `;
+            } catch (error) {
+                output.innerHTML = `
+                    <div class="status error">
+                        <h3>Server Health Check Failed ❌</h3>
+                        <p><strong>Error:</strong> ${error.message}</p>
+                        <p>Make sure the server is running on the expected port.</p>
+                    </div>
+                `;
+            }
+        }
+        
+        // Test script upload
+        async function testScriptUpload() {
+            const output = document.getElementById('test-output');
+            output.innerHTML = '<div class="status info">Testing script upload...</div>';
+            
+            try {
+                const testScript = {
+                    scriptName: "TestScript_" + Date.now(),
+                    code: "-- Test script from admin interface\nprint('Hello from Roblox MCP Server!')\nreturn 'Test completed'",
+                    timestamp: new Date().toISOString()
+                };
+                
+                const response = await fetch('/receiveScript', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(testScript)
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    output.innerHTML = `
+                        <div class="status success">
+                            <h3>Script Upload Test Passed! ✅</h3>
+                            <p><strong>Script ID:</strong> ${result.script.id}</p>
+                            <p><strong>Name:</strong> ${result.script.name}</p>
+                            <p><strong>Message:</strong> ${result.message}</p>
+                        </div>
+                    `;
+                } else {
+                    output.innerHTML = `
+                        <div class="status error">
+                            <h3>Script Upload Test Failed ❌</h3>
+                            <p><strong>Error:</strong> ${result.message}</p>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                output.innerHTML = `
+                    <div class="status error">
+                        <h3>Test Request Failed ❌</h3>
+                        <p><strong>Error:</strong> ${error.message}</p>
+                    </div>
+                `;
+            }
+        }
+        
+        // Test MCP tool
+        async function testMCPTool() {
+            const output = document.getElementById('test-output');
+            output.innerHTML = '<div class="status info">Testing MCP tool...</div>';
+            
+            try {
+                const testData = {
+                    feature: "Player movement controller",
+                    style: "OOP",
+                    requirements: ["smooth movement", "collision detection"]
+                };
+                
+                const response = await fetch('/mcp/generateRobloxScript', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(testData)
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    output.innerHTML = `
+                        <div class="status success">
+                            <h3>MCP Tool Test Passed! ✅</h3>
+                            <p><strong>Generated Script:</strong></p>
+                            <pre class="code">${result.content[0].text}</pre>
+                        </div>
+                    `;
+                } else {
+                    output.innerHTML = `
+                        <div class="status error">
+                            <h3>MCP Tool Test Failed ❌</h3>
+                            <p><strong>Error:</strong> ${result.message}</p>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                output.innerHTML = `
+                    <div class="status error">
+                        <h3>MCP Test Request Failed ❌</h3>
+                        <p><strong>Error:</strong> ${error.message}</p>
+                    </div>
+                `;
+            }
+        }
+        
+        // Load scripts list
+        async function loadScripts() {
+            const output = document.getElementById('test-output');
+            output.innerHTML = '<div class="status info">Loading scripts...</div>';
+            
+            try {
+                const response = await fetch('/scripts');
+                const data = await response.json();
+                
+                if (data.success) {
+                    output.innerHTML = `
+                        <div class="status success">
+                            <h3>Scripts List Loaded! ✅</h3>
+                            <p><strong>Count:</strong> ${data.count}</p>
+                            <p><strong>Scripts:</strong></p>
+                            <ul>
+                                ${data.scripts.map(script => 
+                                    `<li><strong>${script.name}</strong> (${script.id}) - ${script.lines} lines</li>`
+                                ).join('')}
+                            </ul>
+                        </div>
+                    `;
+                } else {
+                    output.innerHTML = `
+                        <div class="status error">
+                            <h3>Failed to Load Scripts ❌</h3>
+                            <p><strong>Error:</strong> ${data.message}</p>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                output.innerHTML = `
+                    <div class="status error">
+                        <h3>Scripts Request Failed ❌</h3>
+                        <p><strong>Error:</strong> ${error.message}</p>
+                    </div>
+                `;
+            }
+        }
+        
+        // Auto-check health on page load
+        window.addEventListener('load', function() {
+            checkHealth();
+        });
+    </script>
+</body>
+</html>
